@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+.panel { @apply rounded-2xl bg-slate-900/80 border border-slate-800 p-3 sm:p-5 mb-5 text-sm break-words; }
+.panel p { @apply text-slate-400 leading-6; }
+h2 { @apply text-lg font-semibold mb-2; }
+.secondary { @apply rounded-xl px-3 py-2 text-sm bg-slate-800 hover:bg-slate-700; }
+.primary { @apply rounded-xl px-4 py-2 bg-gradient-to-r from-cyan-600 to-indigo-600 text-white font-semibold; }

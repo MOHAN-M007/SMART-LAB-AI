@@ -1,0 +1,25 @@
+# Python virtual environments & caches
+.venv/
+.agent-build/
+__pycache__/
+*.py[cod]
+*.spec
+
+# Secrets & local runtime data
+.env
+new-proto/.env
+instance/
+new-proto/instance/
+*.db
+*.db-*
+*.db.*
+new-proto/uploads/
+smartlab-profile.json
+smartlab-profile.tmp
+
+# Build outputs & local archives/media
+OUTPUT-EXE/
+new-proto/SmartLab-Agent.exe
+*.zip
+new-proto/WhatsApp Video*.mp4
+*.log

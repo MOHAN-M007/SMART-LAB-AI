@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartLab AI — Multi-Agent Lab Management & Predictive Maintenance</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Chart.js for Telemetry -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              950: '#060a13',
+              900: '#0c1322',
+              850: '#111a2e',
+              800: '#18243d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbars for dark SaaS feel */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0c1322; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    /* Subtle animated pulse for live indicators */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: currentColor;
+      animation: pulse-ring 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* Smooth view transitions */
+    .view-panel {
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- ==================== AUTHENTICATION GATE ==================== -->
+  <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-4 overflow-y-auto">
+    <!-- Decorative radial glow -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden">
+      <div class="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
+      <div class="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-indigo-500/15 blur-3xl"></div>
+    </div>
+
+    <div class="relative w-full max-w-md rounded-2xl border border-slate-800/90 bg-slate-900/90 p-6 sm:p-8 shadow-2xl shadow-black/60 backdrop-blur-xl">
+      <!-- Brand Header -->
+      <div class="flex items-center gap-3 mb-6">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 shadow-lg shadow-cyan-500/25">
+          <i data-lucide="cpu" class="h-6 w-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white">SmartLab <span class="text-cyan-400">AI</span></h1>
+          <p class="text-xs text-slate-400">Autonomous Lab Management & Predictive Maintenance</p>
+        </div>
+      </div>
+
+      <!-- Status Pill -->
+      <div class="mb-6 flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3.5 py-2.5">
+        <div class="flex items-center gap-2 text-xs font-medium text-emerald-300">
+          <span class="relative h-2 w-2 rounded-full bg-emerald-400 pulse-dot"></span>
+          Multi-Agent Cluster Online (6 Nodes)
+        </div>
+        <span class="text-[11px] font-mono text-emerald-400/80">v2.4.1</span>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-xs font-medium text-slate-300 mb-1.5">Institutional Email</label>
+          <input
+            id="login-email"
+            type="email"
+            required
+            value="admin@smartlab.ai"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+            placeholder="you@smartlab.ai"
+          />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            required
+            value="••••••••••••"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+            placeholder="Enter password"
+          />
+        </div>
+        <div>
+          <label for="login-role" class="block text-xs font-medium text-slate-300 mb-1.5">Access Role</label>
+          <select
+            id="login-role"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+          >
+            <option value="Lab Administrator">Lab Administrator (Full Control)</option>
+            <option value="Lab Engineer">Lab Engineer (Telemetry & Config)</option>
+          </select>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-400 hover:to-indigo-500 active:scale-[0.99] transition"
+        >
+          <i data-lucide="shield-check" class="h-4 w-4"></i>
+          Sign In to Console
+        </button>
+      </form>
+
+      <!-- Divider -->
+      <div class="my-5 flex items-center gap-3">
+        <div class="h-px flex-1 bg-slate-800"></div>
+        <span class="text-[11px] uppercase tracking-wider text-slate-500">Quick Demo Access</span>
+        <div class="h-px flex-1 bg-slate-800"></div>
+      </div>
+
+      <!-- Quick Demo Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onclick="quickLogin('Dr. Alex Rivera', 'admin@smartlab.ai', 'Lab Administrator')"
+          class="flex items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-slate-800/60 px-3 py-2.5 text-xs font-medium text-slate-200 hover:border-cyan-500/50 hover:bg-slate-800 transition"
+        >
+          <i data-lucide="crown" class="h-3.5 w-3.5 text-amber-400"></i>
+          Demo Admin
+        </button>
+        <button
+          type="button"
+          onclick="quickLogin('Jordan Patel', 'engineer@smartlab.ai', 'Lab Engineer')"
+          class="flex items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-slate-800/60 px-3 py-2.5 text-xs font-medium text-slate-200 hover:border-indigo-500/50 hover:bg-slate-800 transition"
+        >
+          <i data-lucide="wrench" class="h-3.5 w-3.5 text-cyan-400"></i>
+          Demo Engineer
+        </button>
+      </div>
+
+      <p class="mt-5 text-center text-[11px] text-slate-500">
+        Simulated RBAC Environment • 97% Deployment Success • 95% Failure Prediction
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex bg-slate-950">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm hidden lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 transform -translate-x-full lg:translate-x-0 lg:static flex flex-col border-r border-slate-800/80 bg-slate-900/95 backdrop-blur-xl transition-transform duration-200 ease-out">
+      <!-- Logo -->
+      <div class="flex h-16 items-center justify-between px-5 border-b border-slate-800/80">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 shadow-md shadow-cyan-500/20">
+            <i data-lucide="cpu" class="h-5 w-5 text-white"></i>
+          </div>
+          <div class="leading-tight">
+            <div class="text-sm font-bold text-white tracking-tight">SmartLab <span class="text-cyan-400">AI</span></div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Command Center</div>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <div class="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Workspace</div>
+        <button data-nav="overview" onclick="switchView('overview')" class="nav-btn w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition">
+          <i data-lucide="layout-dashboard" class="h-4 w-4 shrink-0"></i>
+          <span>Overview Dashboard</span>
+        </button>
+        <button data-nav="agents" onclick="switchView('agents')" class="nav-btn w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition">
+          <i data-lucide="bot" class="h-4 w-4 shrink-0"></i>
+          <span>AI Agents</span>
+          <span id="nav-agent-badge" class="ml-auto rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">5</span>
+        </button>
+        <button data-nav="nodes" onclick="switchView('nodes')" class="nav-btn w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition">
+          <i data-lucide="server" class="h-4 w-4 shrink-0"></i>
+          <span>Lab Nodes & Telemetry</span>
+        </button>
+        <button data-nav="deploy" onclick="switchView('deploy')" class="nav-btn w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition">
+          <i data-lucide="rocket" class="h-4 w-4 shrink-0"></i>
+          <span>Config Push & Drift</span>
+          <span id="nav-drift-badge" class="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-400">2</span>
+        </button>
+        <button data-nav="logs" onclick="switchView('logs')" class="nav-btn w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition">
+          <i data-lucide="terminal" class="h-4 w-4 shrink-0"></i>
+          <span>Activity Logs</span>
+        </button>
+      </nav>
+
+      <!-- Live Cluster Mini Status -->
+      <div class="mx-3 mb-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span class="font-medium text-slate-300">Telemetry Stream</span>
+          <span class="flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+            <span class="relative h-2 w-2 rounded-full bg-emerald-400 pulse-dot"></span>
+            Live
+          </span>
+        </div>
+        <div class="text-[11px] text-slate-400 flex justify-between">
+          <span>Model Accuracy</span>
+          <span class="font-mono text-cyan-300">95.0%</span>
+        </div>
+        <div class="text-[11px] text-slate-400 flex justify-between mt-1">
+          <span>Deploy Success</span>
+          <span id="sidebar-deploy-rate" class="font-mono text-emerald-300">97.0%</span>
+        </div>
+      </div>
+
+      <!-- User Profile Footer -->
+      <div class="border-t border-slate-800/80 p-3">
+        <div class="flex items-center gap-3 rounded-xl bg-slate-800/40 p-2.5">
+          <div id="user-avatar" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 text-xs font-bold text-white">
+            AR
+          </div>
+          <div class="min-w-0 flex-1">
+            <div id="user-name" class="truncate text-xs font-semibold text-white">Dr. Alex Rivera</div>
+            <div id="user-role" class="truncate text-[10px] text-cyan-400">Lab Administrator</div>
+          </div>
+          <button onclick="signOut()" title="Sign out" class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 transition">
+            <i data-lucide="log-out" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-800/80 bg-slate-950/85 px-4 sm:px-6 backdrop-blur-xl">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden rounded-lg border border-slate-800 p-2 text-slate-300 hover:bg-slate-800">
+            <i data-lucide="menu" class="h-5 w-5"></i>
+          </button>
+          <div class="truncate">
+            <h2 id="page-title" class="text-base sm:text-lg font-bold text-white truncate">Overview Dashboard</h2>
+            <p id="page-subtitle" class="hidden sm:block text-xs text-slate-400 truncate">Real-time multi-agent laboratory orchestration & predictive health</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Simulate Anomaly Button -->
+          <button
+            onclick="simulateRandomAnomaly()"
+            class="flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-500/20 transition"
+            title="Inject a simulated anomaly or drift event"
+          >
+            <i data-lucide="zap" class="h-3.5 w-3.5"></i>
+            <span class="hidden sm:inline">Simulate Drift</span>
+          </button>
+
+          <!-- Live Feed Toggle -->
+          <button
+            id="telemetry-toggle-btn"
+            onclick="toggleTelemetryStream()"
+            class="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 transition"
+          >
+            <i id="telemetry-toggle-icon" data-lucide="pause" class="h-3.5 w-3.5 text-emerald-400"></i>
+            <span id="telemetry-toggle-label" class="hidden sm:inline">Live Feed</span>
+          </button>
+
+          <!-- Quick Deploy CTA -->
+          <button
+            onclick="switchView('deploy')"
+            class="flex items-center gap-1.5 rounded-xl bg-cyan-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition"
+          >
+            <i data-lucide="rocket" class="h-3.5 w-3.5"></i>
+            <span class="hidden md:inline">Push Update</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Scrollable Viewport -->
+      <main class="flex-1 p-4 sm:p-6 space-y-6 max-w-[1600px] w-full mx-auto">
+
+        <!-- ==================== TOP KPI SUMMARY ROW (Visible across Overview & Nodes) ==================== -->
+        <section id="kpi-row" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+          <!-- KPI 1: Deployment Success Rate -->
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 hover:border-emerald-500/30 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">Deployment Success</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
+                <i data-lucide="check-circle-2" class="h-4 w-4"></i>
+              </span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-deploy-rate" class="text-2xl font-bold tracking-tight text-white">97.0%</span>
+              <span class="text-[11px] font-medium text-emerald-400">Target ≥97%</span>
+            </div>
+            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div id="kpi-deploy-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-500" style="width: 97%"></div>
+            </div>
+          </div>
+
+          <!-- KPI 2: Failure Prediction Accuracy -->
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 hover:border-cyan-500/30 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">Failure Prediction</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-400">
+                <i data-lucide="brain-circuit" class="h-4 w-4"></i>
+              </span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-pred-acc" class="text-2xl font-bold tracking-tight text-white">95.0%</span>
+              <span class="text-[11px] font-medium text-cyan-400">ML Accuracy</span>
+            </div>
+            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-indigo-400" style="width: 95%"></div>
+            </div>
+          </div>
+
+          <!-- KPI 3: Active Lab Nodes -->
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 hover:border-indigo-500/30 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">Active Lab Nodes</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400">
+                <i data-lucide="server" class="h-4 w-4"></i>
+              </span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-active-nodes" class="text-2xl font-bold tracking-tight text-white">6 / 6</span>
+              <span class="text-[11px] font-medium text-indigo-300">All Online</span>
+            </div>
+            <p class="mt-2 text-[11px] text-slate-500">Lab-Node-01 → Lab-Node-06</p>
+          </div>
+
+          <!-- KPI 4: Active AI Agents -->
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 hover:border-violet-500/30 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">Active AI Agents</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-400">
+                <i data-lucide="bot" class="h-4 w-4"></i>
+              </span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-active-agents" class="text-2xl font-bold tracking-tight text-white">5 / 5</span>
+              <span class="text-[11px] font-medium text-emerald-400">Orchestrating</span>
+            </div>
+            <p id="kpi-agent-tasks" class="mt-2 text-[11px] text-slate-500">1,420 tasks processed</p>
+          </div>
+
+          <!-- KPI 5: Anomalies / Drift Detected -->
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 hover:border-amber-500/30 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">Anomalies & Drift</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
+                <i data-lucide="alert-triangle" class="h-4 w-4"></i>
+              </span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-drift-count" class="text-2xl font-bold tracking-tight text-amber-400">2</span>
+              <span id="kpi-drift-label" class="text-[11px] font-medium text-amber-300/80">Action Needed</span>
+            </div>
+            <button onclick="switchView('deploy')" class="mt-2 text-[11px] font-medium text-cyan-400 hover:text-cyan-300 transition">
+              Remediate drift →
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 1: OVERVIEW DASHBOARD ==================== -->
+        <div id="view-overview" class="view-panel space-y-6">
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <!-- Real-time Telemetry Chart Card -->
+            <div class="xl:col-span-2 rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5 flex flex-col">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Real-Time Node Health & Anomaly Threshold</h3>
+                  <p class="text-xs text-slate-400">Live CPU, Memory usage, and anomaly threshold (85%)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label for="overview-node-select" class="text-xs text-slate-400">Node:</label>
+                  <select
+                    id="overview-node-select"
+                    onchange="selectNode(this.value)"
+                    class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-white focus:border-cyan-500 focus:outline-none"
+                  >
+                    <option value="Lab-Node-01">Lab-Node-01</option>
+                    <option value="Lab-Node-02">Lab-Node-02</option>
+                    <option value="Lab-Node-03">Lab-Node-03</option>
+                    <option value="Lab-Node-04">Lab-Node-04</option>
+                    <option value="Lab-Node-05">Lab-Node-05</option>
+                    <option value="Lab-Node-06">Lab-Node-06</option>
+                  </select>
+                </div>
+              </div>
+              <div class="relative h-64 w-full flex-1">
+                <canvas id="telemetry-chart"></canvas>
+              </div>
+              <!-- Selected Node Mini Stats -->
+              <div id="overview-node-stats" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-800/80">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Live Multi-Agent Compact Status Card -->
+            <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5 flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Multi-Agent Status</h3>
+                  <p class="text-xs text-slate-400">SmartLab autonomous framework</p>
+                </div>
+                <button onclick="switchView('agents')" class="text-xs font-medium text-cyan-400 hover:text-cyan-300">Manage all →</button>
+              </div>
+              <div id="overview-agents-list" class="space-y-2.5 flex-1">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Node Grid + Recent Activity -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div class="xl:col-span-2 rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Laboratory Nodes Overview</h3>
+                  <p class="text-xs text-slate-400">Click any node to inspect live telemetry</p>
+                </div>
+                <button onclick="switchView('nodes')" class="text-xs font-medium text-cyan-400 hover:text-cyan-300">Full view →</button>
+              </div>
+              <div id="overview-nodes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Recent System Events</h3>
+                  <p class="text-xs text-slate-400">Live audit trail</p>
+                </div>
+                <button onclick="switchView('logs')" class="text-xs font-medium text-cyan-400 hover:text-cyan-300">All logs →</button>
+              </div>
+              <div id="overview-logs-list" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VIEW 2: AI AGENTS ==================== -->
+        <div id="view-agents" class="view-panel hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Autonomous Agent Orchestration</h3>
+              <p class="text-xs text-slate-400">Pause, restart, or trigger an immediate health scan for any SmartLab AI agent.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="bulkAgentAction('restart')" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition">
+                Restart All Agents
+              </button>
+              <button onclick="bulkAgentAction('scan')" class="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition">
+                Run Cluster Scan
+              </button>
+            </div>
+          </div>
+          <div id="agents-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- ==================== VIEW 3: LAB NODES & TELEMETRY ==================== -->
+        <div id="view-nodes" class="view-panel hidden space-y-6">
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <!-- Node Selector Table -->
+            <div class="xl:col-span-2 rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5 overflow-hidden">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Cluster Node Inventory</h3>
+                  <p class="text-xs text-slate-400">Select a row to inspect deep metrics and failure probability</p>
+                </div>
+                <span class="text-xs font-mono text-slate-400">6 Total Nodes</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th class="pb-3 pr-3">Node ID</th>
+                      <th class="pb-3 pr-3">CPU</th>
+                      <th class="pb-3 pr-3">Memory</th>
+                      <th class="pb-3 pr-3">Temp</th>
+                      <th class="pb-3 pr-3">Failure Prob.</th>
+                      <th class="pb-3">Config State</th>
+                    </tr>
+                  </thead>
+                  <tbody id="nodes-table-body" class="divide-y divide-slate-800/60">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Deep Inspection Card -->
+            <div id="node-detail-panel" class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5 space-y-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Secondary Node Telemetry Chart -->
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Failure Probability & Thermal Trend</h3>
+                <p id="nodes-chart-subtitle" class="text-xs text-slate-400">Inspecting Lab-Node-01</p>
+              </div>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="node-detail-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VIEW 4: CONFIG PUSH & DRIFT REMEDIATION ==================== -->
+        <div id="view-deploy" class="view-panel hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <!-- Push Controls -->
+            <div class="lg:col-span-2 rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5 space-y-5">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Configuration Push Console</h3>
+                <p class="text-xs text-slate-400">Deploy packages or policies with automatic drift resolution (97% success simulation).</p>
+              </div>
+
+              <!-- Select Policy -->
+              <div>
+                <label for="deploy-policy" class="block text-xs font-medium text-slate-300 mb-1.5">Software Package / Config Policy</label>
+                <select id="deploy-policy" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-white focus:border-cyan-500 focus:outline-none">
+                  <option value="Python ML Runtime v3.12">Python ML Runtime v3.12</option>
+                  <option value="CUDA Driver Patch 12.6">CUDA Driver Patch 12.6</option>
+                  <option value="Firewall & Network Policy v4">Firewall & Network Policy v4</option>
+                  <option value="Lab OS Security Baseline">Lab OS Security Baseline</option>
+                </select>
+              </div>
+
+              <!-- Target Nodes Checkboxes -->
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="text-xs font-medium text-slate-300">Target Laboratory Nodes</label>
+                  <div class="flex gap-2 text-[11px]">
+                    <button type="button" onclick="selectDeployTargets('all')" class="text-cyan-400 hover:underline">All</button>
+                    <button type="button" onclick="selectDeployTargets('drift')" class="text-amber-400 hover:underline">Drifted Only</button>
+                    <button type="button" onclick="selectDeployTargets('none')" class="text-slate-400 hover:underline">Clear</button>
+                  </div>
+                </div>
+                <div id="deploy-targets-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+
+              <!-- Launch Button -->
+              <button
+                id="btn-push-deploy"
+                onclick="startDeploymentPush()"
+                class="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-400 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              >
+                <i data-lucide="rocket" class="h-4 w-4"></i>
+                Execute Deployment Push
+              </button>
+
+              <!-- Failed Node Retry Area -->
+              <div id="retry-banner" class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 space-y-2">
+                <div class="flex items-center gap-2 text-xs font-semibold text-rose-300">
+                  <i data-lucide="alert-octagon" class="h-4 w-4"></i>
+                  <span id="retry-banner-text">1 node failed deployment</span>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="retryFailedNodes()" class="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-400 transition">
+                    Retry Failed
+                  </button>
+                  <button onclick="rollbackFailedNodes()" class="rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 transition">
+                    Rollback
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Progress & Console Output -->
+            <div class="lg:col-span-3 rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Deployment Progress & Live Console</h3>
+                  <p class="text-xs text-slate-400">Orchestrator agent execution stream</p>
+                </div>
+                <span id="deploy-status-pill" class="rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300">Idle</span>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="mb-4">
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span id="deploy-progress-label" class="text-slate-400">Ready to deploy</span>
+                  <span id="deploy-progress-pct" class="font-mono text-cyan-300">0%</span>
+                </div>
+                <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div id="deploy-progress-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Terminal Output -->
+              <div id="deploy-console" class="flex-1 min-h-[260px] max-h-[340px] overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-3.5 font-mono text-[11px] leading-relaxed text-slate-300 space-y-1">
+                <div class="text-slate-500">$ smartlab-orchestrator --status ready</div>
+                <div class="text-emerald-400">[OK] Connected to 6 lab nodes via secure mTLS tunnel.</div>
+                <div class="text-slate-400">[INFO] Select target nodes and a policy package to begin deployment.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VIEW 5: ACTIVITY LOGS ==================== -->
+        <div id="view-logs" class="view-panel hidden space-y-4">
+          <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-sm font-semibold text-white">System Audit & Activity Logs</h3>
+                <p class="text-xs text-slate-400">Filterable record of agent actions, anomalies, and deployments</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="log-filter-level" onchange="renderLogs()" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white focus:border-cyan-500 focus:outline-none">
+                  <option value="all">All Severities</option>
+                  <option value="info">Info</option>
+                  <option value="success">Success</option>
+                  <option value="warning">Warning / Drift</option>
+                  <option value="error">Error</option>
+                </select>
+                <button onclick="clearLogs()" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition">
+                  Clear Logs
+                </button>
+              </div>
+            </div>
+            <div id="full-logs-table" class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                  <tr>
+                    <th class="pb-3 pr-4">Timestamp</th>
+                    <th class="pb-3 pr-4">Level</th>
+                    <th class="pb-3 pr-4">Source Agent / Module</th>
+                    <th class="pb-3">Message</th>
+                  </tr>
+                </thead>
+                <tbody id="full-logs-body" class="divide-y divide-slate-800/60 font-mono text-[11px]">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. INITIAL STATE & MOCK DATA
+    // ---------------------------------------------------------
+    const state = {
+      user: null,
+      currentView: 'overview',
+      selectedNodeId: 'Lab-Node-01',
+      telemetryRunning: true,
+      telemetryTimer: null,
+      isDeploying: false,
+      failedDeployNodes: [],
+      deployStats: { total: 100, successes: 97 }, // Initializes at exact 97.0%
+
+      agents: [
+        { id: 'telemetry', name: 'Telemetry Monitor Agent', role: 'Real-time CPU, memory, thermal & I/O ingestion', status: 'Active', cpu: 3.4, mem: 142, tasks: 412, icon: 'activity' },
+        { id: 'anomaly', name: 'Anomaly Detection Agent', role: 'ML isolation forest flagging threshold spikes (95% acc.)', status: 'Monitoring', cpu: 7.2, mem: 318, tasks: 289, icon: 'radar' },
+        { id: 'drift', name: 'Drift Remediation Agent', role: 'Detects OS/package drift & enforces baselines', status: 'Alerting', cpu: 4.1, mem: 196, tasks: 154, icon: 'shield-alert' },
+        { id: 'orchestrator', name: 'Deployment Orchestrator', role: 'Rolling software & policy pushes across nodes', status: 'Active', cpu: 2.8, mem: 210, tasks: 312, icon: 'git-merge' },
+        { id: 'predictive', name: 'Predictive Maintenance Agent', role: 'Forecasts hardware/service failures before downtime', status: 'Monitoring', cpu: 6.5, mem: 284, tasks: 253, icon: 'brain-circuit' },
+      ],
+
+      nodes: [
+        { id: 'Lab-Node-01', role: 'GPU Compute Node', cpu: 48, mem: 62, temp: 58, diskIO: 210, failProb: 4.2, drift: false, os: 'Ubuntu 22.04 LTS' },
+        { id: 'Lab-Node-02', role: 'GPU Compute Node', cpu: 71, mem: 76, temp: 68, diskIO: 340, failProb: 11.8, drift: true, os: 'Ubuntu 22.04 LTS' },
+        { id: 'Lab-Node-03', role: 'Data Acquisition', cpu: 36, mem: 49, temp: 49, diskIO: 145, failProb: 2.5, drift: false, os: 'Debian 12' },
+        { id: 'Lab-Node-04', role: 'Simulation Worker', cpu: 82, mem: 81, temp: 74, diskIO: 420, failProb: 18.4, drift: true, os: 'Ubuntu 22.04 LTS' },
+        { id: 'Lab-Node-05', role: 'Storage & Artifacts', cpu: 29, mem: 54, temp: 46, diskIO: 510, failProb: 3.1, drift: false, os: 'Rocky Linux 9' },
+        { id: 'Lab-Node-06', role: 'Inference Gateway', cpu: 52, mem: 64, temp: 55, diskIO: 190, failProb: 5.0, drift: false, os: 'Ubuntu 22.04 LTS' },
+      ],
+
+      telemetryHistory: {
+        labels: ['-50s', '-45s', '-40s', '-35s', '-30s', '-25s', '-20s', '-15s', '-10s', '-5s', 'Now'],
+        cpu: [42, 45, 49, 46, 51, 55, 50, 47, 52, 49, 48],
+        mem: [58, 59, 61, 60, 62, 64, 63, 61, 62, 63, 62],
+        failProb: [3.8, 4.0, 4.1, 3.9, 4.4, 4.6, 4.3, 4.1, 4.5, 4.3, 4.2],
+      },
+
+      logs: [
+        { time: '12:38:10', level: 'warning', source: 'Drift Remediation Agent', msg: 'Configuration drift detected on Lab-Node-02 (CUDA patch outdated).' },
+        { time: '12:37:44', level: 'warning', source: 'Anomaly Detection Agent', msg: 'Elevated CPU & thermal trend on Lab-Node-04 (Failure prob: 18.4%).' },
+        { time: '12:35:02', level: 'success', source: 'Deployment Orchestrator', msg: 'Verified Python ML Runtime v3.12 baseline on 4/6 nodes.' },
+        { time: '12:32:18', level: 'info', source: 'Telemetry Monitor Agent', msg: 'Heartbeat stream synchronized across all 6 laboratory nodes.' },
+      ],
+    };
+
+    let mainChart = null;
+    let detailChart = null;
+
+    // ---------------------------------------------------------
+    // 2. AUTHENTICATION FLOW
+    // ---------------------------------------------------------
+    document.getElementById('login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const role = document.getElementById('login-role').value;
+      const namePart = email.split('@')[0].replace(/[._-]/g, ' ');
+      const formattedName = namePart.replace(/\b\w/g, c => c.toUpperCase()) || 'Lab User';
+      completeLogin(formattedName, email, role);
+    });
+
+    function quickLogin(name, email, role) {
+      completeLogin(name, email, role);
+    }
+
+    function completeLogin(name, email, role) {
+      state.user = { name, email, role };
+      const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('user-name').textContent = name;
+      document.getElementById('user-role').textContent = role;
+      document.getElementById('user-avatar').textContent = initials;
+
+      document.getElementById('auth-gate').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      addLog('info', 'Auth Gate', `${name} signed in as ${role} (${email}).`);
+      showToast(`Welcome back, ${name}`, 'success');
+
+      initCharts();
+      renderAll();
+      startTelemetryLoop();
+      lucide.createIcons();
+    }
+
+    function signOut() {
+      stopTelemetryLoop();
+      state.user = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-gate').classList.remove('hidden');
+      showToast('Signed out of SmartLab AI', 'info');
+    }
+
+    // ---------------------------------------------------------
+    // 3. NAVIGATION & RESPONSIVE SIDEBAR
+    // ---------------------------------------------------------
+    const viewMeta = {
+      overview: { title: 'Overview Dashboard', subtitle: 'Real-time multi-agent laboratory orchestration & predictive health' },
+      agents: { title: 'AI Agents', subtitle: 'Manage and monitor the 5 autonomous SmartLab AI agents' },
+      nodes: { title: 'Lab Nodes & Telemetry', subtitle: 'Deep inspection of CPU, memory, thermal & failure probability' },
+      deploy: { title: 'Config Push & Drift Remediation', subtitle: 'Automated package deployments with 97% success simulation' },
+      logs: { title: 'Activity Logs', subtitle: 'Full audit trail of autonomous decisions and deployments' },
+    };
+
+    function switchView(view) {
+      state.currentView = view;
+      document.querySelectorAll('.view-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+
+      document.getElementById('page-title').textContent = viewMeta[view].title;
+      document.getElementById('page-subtitle').textContent = viewMeta[view].subtitle;
+
+      // Highlight active sidebar button
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === view;
+        btn.className = isActive
+          ? 'nav-btn w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/20 transition'
+          : 'nav-btn w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 hover:bg-slate-800/70 hover:text-slate-100 border border-transparent transition';
+      });
+
+      // Keep KPI row prominent on overview & nodes, compactly visible elsewhere
+      const kpiRow = document.getElementById('kpi-row');
+      kpiRow.classList.toggle('hidden', view === 'logs');
+
+      toggleMobileSidebar(false);
+      renderAll();
+      if (view === 'nodes' && detailChart) detailChart.resize();
+      if (view === 'overview' && mainChart) mainChart.resize();
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 4. CHARTS INITIALIZATION (Chart.js)
+    // ---------------------------------------------------------
+    function initCharts() {
+      const ctxMain = document.getElementById('telemetry-chart').getContext('2d');
+      if (mainChart) mainChart.destroy();
+      mainChart = new Chart(ctxMain, {
+        type: 'line',
+        data: {
+          labels: [...state.telemetryHistory.labels],
+          datasets: [
+            {
+              label: 'CPU %',
+              data: [...state.telemetryHistory.cpu],
+              borderColor: '#22d3ee',
+              backgroundColor: 'rgba(34, 211, 238, 0.1)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2,
+              pointRadius: 2,
+            },
+            {
+              label: 'Memory %',
+              data: [...state.telemetryHistory.mem],
+              borderColor: '#818cf8',
+              backgroundColor: 'rgba(129, 140, 248, 0.08)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2,
+              pointRadius: 2,
+            },
+            {
+              label: 'Anomaly Threshold (85%)',
+              data: Array(11).fill(85),
+              borderColor: '#f59e0b',
+              borderDash: [5, 5],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#94a3b8', font: { family: 'Inter', size: 11 }, boxWidth: 12 } }
+          },
+          scales: {
+            x: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#64748b', font: { size: 10 } } },
+            y: { min: 0, max: 100, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#64748b', font: { size: 10 }, callback: v => v + '%' } }
+          }
+        }
+      });
+
+      const ctxDetail = document.getElementById('node-detail-chart').getContext('2d');
+      if (detailChart) detailChart.destroy();
+      detailChart = new Chart(ctxDetail, {
+        type: 'line',
+        data: {
+          labels: [...state.telemetryHistory.labels],
+          datasets: [
+            {
+              label: 'Predicted Failure Prob. (%)',
+              data: [...state.telemetryHistory.failProb],
+              borderColor: '#fb7185',
+              backgroundColor: 'rgba(251, 113, 133, 0.12)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2,
+              pointRadius: 2.5,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#94a3b8', font: { family: 'Inter', size: 11 } } }
+          },
+          scales: {
+            x: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#64748b', font: { size: 10 } } },
+            y: { min: 0, max: 40, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#64748b', font: { size: 10 }, callback: v => v + '%' } }
+          }
+        }
+      });
+    }
+
+    // ---------------------------------------------------------
+    // 5. LIVE TELEMETRY SIMULATION
+    // ---------------------------------------------------------
+    function startTelemetryLoop() {
+      stopTelemetryLoop();
+      state.telemetryTimer = setInterval(() => {
+        if (!state.telemetryRunning) return;
+
+        // Slightly fluctuate each node
+        state.nodes.forEach(n => {
+          const deltaCpu = (Math.random() - 0.5) * 6;
+          const deltaMem = (Math.random() - 0.5) * 3;
+          n.cpu = Math.round(clamp(n.cpu + deltaCpu, 18, 96));
+          n.mem = Math.round(clamp(n.mem + deltaMem, 30, 94));
+          n.temp = Math.round(clamp(40 + n.cpu * 0.42, 40, 89));
+          n.diskIO = Math.round(clamp(n.diskIO + (Math.random() - 0.5) * 40, 80, 620));
+          n.failProb = Number(clamp((n.cpu > 80 ? 14 : 3) + (n.drift ? 6 : 0) + (Math.random() * 2.5), 1.5, 35).toFixed(1));
+        });
+
+        // Increment agent task counts for active agents
+        state.agents.forEach(a => {
+          if (a.status !== 'Paused') {
+            a.tasks += Math.floor(Math.random() * 3) + 1;
+            a.cpu = Number(clamp(a.cpu + (Math.random() - 0.5) * 0.8, 1.2, 12.5).toFixed(1));
+          }
+        });
+
+        const activeNode = state.nodes.find(n => n.id === state.selectedNodeId) || state.nodes[0];
+        state.telemetryHistory.cpu.shift();
+        state.telemetryHistory.cpu.push(activeNode.cpu);
+        state.telemetryHistory.mem.shift();
+        state.telemetryHistory.mem.push(activeNode.mem);
+        state.telemetryHistory.failProb.shift();
+        state.telemetryHistory.failProb.push(activeNode.failProb);
+
+        if (mainChart) {
+          mainChart.data.datasets[0].data = [...state.telemetryHistory.cpu];
+          mainChart.data.datasets[1].data = [...state.telemetryHistory.mem];
+          mainChart.update('none');
+        }
+        if (detailChart) {
+          detailChart.data.datasets[0].data = [...state.telemetryHistory.failProb];
+          detailChart.update('none');
+        }
+
+        renderKPIs();
+        if (state.currentView === 'overview') {
+          renderOverviewNodeStats();
+          renderOverviewNodesGrid();
+        } else if (state.currentView === 'nodes') {
+          renderNodesTable();
+          renderNodeDetailPanel();
+        }
+      }, 2200);
+    }
+
+    function stopTelemetryLoop() {
+      if (state.telemetryTimer) {
+        clearInterval(state.telemetryTimer);
+        state.telemetryTimer = null;
+      }
+    }
+
+    function toggleTelemetryStream() {
+      state.telemetryRunning = !state.telemetryRunning;
+      const label = document.getElementById('telemetry-toggle-label');
+      const icon = document.getElementById('telemetry-toggle-icon');
+      label.textContent = state.telemetryRunning ? 'Live Feed' : 'Paused';
+      icon.setAttribute('data-lucide', state.telemetryRunning ? 'pause' : 'play');
+      icon.className = state.telemetryRunning ? 'h-3.5 w-3.5 text-emerald-400' : 'h-3.5 w-3.5 text-amber-400';
+      lucide.createIcons();
+      showToast(state.telemetryRunning ? 'Live telemetry resumed' : 'Telemetry stream paused', 'info');
+    }
+
+    function selectNode(nodeId) {
+      state.selectedNodeId = nodeId;
+      document.getElementById('overview-node-select').value = nodeId;
+      document.getElementById('nodes-chart-subtitle').textContent = `Inspecting ${nodeId}`;
+      const node = state.nodes.find(n => n.id === nodeId);
+      if (node) {
+        // Re-center history around chosen node for visual clarity
+        state.telemetryHistory.cpu = Array.from({ length: 11 }, () => Math.round(clamp(node.cpu + (Math.random() - 0.5) * 10, 15, 95)));
+        state.telemetryHistory.mem = Array.from({ length: 11 }, () => Math.round(clamp(node.mem + (Math.random() - 0.5) * 6, 25, 94)));
+        state.telemetryHistory.failProb = Array.from({ length: 11 }, () => Number(clamp(node.failProb + (Math.random() - 0.5) * 3, 1, 35).toFixed(1)));
+        if (mainChart) {
+          mainChart.data.datasets[0].data = [...state.telemetryHistory.cpu];
+          mainChart.data.datasets[1].data = [...state.telemetryHistory.mem];
+          mainChart.update();
+        }
+        if (detailChart) {
+          detailChart.data.datasets[0].data = [...state.telemetryHistory.failProb];
+          detailChart.update();
+        }
+      }
+      renderOverviewNodeStats();
+      renderNodesTable();
+      renderNodeDetailPanel();
+    }
+
+    function simulateRandomAnomaly() {
+      const cleanNodes = state.nodes.filter(n => !n.drift);
+      const target = cleanNodes.length > 0
+        ? cleanNodes[Math.floor(Math.random() * cleanNodes.length)]
+        : state.nodes[Math.floor(Math.random() * state.nodes.length)];
+
+      target.drift = true;
+      target.cpu = Math.min(94, target.cpu + 18);
+      target.failProb = Number(clamp(target.failProb + 11.2, 12, 34).toFixed(1));
+
+      const driftAgent = state.agents.find(a => a.id === 'drift');
+      if (driftAgent && driftAgent.status !== 'Paused') driftAgent.status = 'Alerting';
+
+      addLog('warning', 'Anomaly Detection Agent', `Simulated spike & config drift injected on ${target.id} (CPU ${target.cpu}%, Fail prob ${target.failProb}%).`);
+      showToast(`Drift & spike detected on ${target.id}`, 'warning');
+      renderAll();
+    }
+
+    // ---------------------------------------------------------
+    // 6. AGENT ACTIONS
+    // ---------------------------------------------------------
+    function toggleAgent(agentId) {
+      const agent = state.agents.find(a => a.id === agentId);
+      if (!agent) return;
+      if (agent.status === 'Paused') {
+        agent.status = agent.id === 'drift' && getDriftCount() > 0 ? 'Alerting' : 'Active';
+        addLog('success', agent.name, 'Agent restarted and rejoined orchestration mesh.');
+        showToast(`${agent.name} restarted`, 'success');
+      } else {
+        agent.status = 'Paused';
+        addLog('info', agent.name, 'Agent paused by operator.');
+        showToast(`${agent.name} paused`, 'info');
+      }
+      renderAll();
+    }
+
+    function bulkAgentAction(action) {
+      if (action === 'restart') {
+        state.agents.forEach(a => {
+          a.status = a.id === 'drift' && getDriftCount() > 0 ? 'Alerting' : 'Active';
+        });
+        addLog('success', 'System', 'All 5 AI agents restarted and healthy.');
+        showToast('All AI agents restarted', 'success');
+      } else if (action === 'scan') {
+        state.agents.forEach(a => { if (a.status !== 'Paused') a.tasks += 12; });
+        addLog('info', 'Anomaly Detection Agent', `Cluster-wide ML scan complete. ${getDriftCount()} drift item(s) currently flagged.`);
+        showToast('Cluster-wide predictive scan complete', 'info');
+      }
+      renderAll();
+    }
+
+    // ---------------------------------------------------------
+    // 7. CONFIGURATION PUSH & DRIFT REMEDIATION
+    // ---------------------------------------------------------
+    function selectDeployTargets(mode) {
+      document.querySelectorAll('.deploy-target-cb').forEach(cb => {
+        if (mode === 'all') cb.checked = true;
+        else if (mode === 'none') cb.checked = false;
+        else if (mode === 'drift') {
+          const node = state.nodes.find(n => n.id === cb.value);
+          cb.checked = Boolean(node && node.drift);
+        }
+      });
+    }
+
+    function appendConsole(text, colorClass = 'text-slate-300') {
+      const el = document.getElementById('deploy-console');
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.textContent = text;
+      el.appendChild(line);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    async function startDeploymentPush(overrideNodeIds = null) {
+      if (state.isDeploying) return;
+      const targets = overrideNodeIds || Array.from(document.querySelectorAll('.deploy-target-cb:checked')).map(cb => cb.value);
+      if (targets.length === 0) {
+        showToast('Select at least one target node', 'warning');
+        return;
+      }
+
+      const policy = document.getElementById('deploy-policy').value;
+      state.isDeploying = true;
+      state.failedDeployNodes = [];
+
+      const btn = document.getElementById('btn-push-deploy');
+      const pill = document.getElementById('deploy-status-pill');
+      const bar = document.getElementById('deploy-progress-bar');
+      const pct = document.getElementById('deploy-progress-pct');
+      const label = document.getElementById('deploy-progress-label');
+      document.getElementById('retry-banner').classList.add('hidden');
+
+      btn.disabled = true;
+      pill.textContent = 'Deploying...';
+      pill.className = 'rounded-full bg-cyan-500/20 px-2.5 py-1 text-[11px] font-medium text-cyan-300';
+      bar.style.width = '5%';
+      pct.textContent = '5%';
+      label.textContent = `Pushing ${policy}...`;
+
+      appendConsole(`$ smartlab-orchestrator push --policy "${policy}" --targets ${targets.join(',')}`, 'text-cyan-400 mt-2');
+      addLog('info', 'Deployment Orchestrator', `Started push of "${policy}" to ${targets.length} node(s).`);
+
+      let completed = 0;
+      for (const nodeId of targets) {
+        await delay(550);
+        const node = state.nodes.find(n => n.id === nodeId);
+        // 97% success rate simulation (3% simulated failure chance)
+        const success = Math.random() < 0.97;
+        state.deployStats.total += 1;
+
+        if (success) {
+          state.deployStats.successes += 1;
+          if (node) {
+            node.drift = false;
+            node.failProb = Math.max(2.1, Number((node.failProb * 0.55).toFixed(1)));
+          }
+          appendConsole(`[OK] ${nodeId}: Applied "${policy}" • Drift resolved • Checksum verified.`, 'text-emerald-400');
+          addLog('success', 'Deployment Orchestrator', `${nodeId}: "${policy}" deployed successfully.`);
+        } else {
+          state.failedDeployNodes.push(nodeId);
+          appendConsole(`[ERR] ${nodeId}: Timeout awaiting post-install health check (simulated 3% failure).`, 'text-rose-400');
+          addLog('error', 'Deployment Orchestrator', `${nodeId}: Deployment failed for "${policy}". Ready for retry/rollback.`);
+        }
+
+        completed += 1;
+        const progress = Math.round((completed / targets.length) * 100);
+        bar.style.width = `${progress}%`;
+        pct.textContent = `${progress}%`;
+      }
+
+      // Check if all drift is cleared
+      if (getDriftCount() === 0) {
+        const driftAgent = state.agents.find(a => a.id === 'drift');
+        if (driftAgent && driftAgent.status === 'Alerting') driftAgent.status = 'Monitoring';
+      }
+
+      state.isDeploying = false;
+      btn.disabled = false;
+
+      if (state.failedDeployNodes.length === 0) {
+        pill.textContent = 'Success';
+        pill.className = 'rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-300';
+        label.textContent = `Completed (${targets.length}/${targets.length} succeeded)`;
+        showToast(`Deployed "${policy}" to ${targets.length} node(s)`, 'success');
+      } else {
+        pill.textContent = 'Partial Failure';
+        pill.className = 'rounded-full bg-rose-500/20 px-2.5 py-1 text-[11px] font-medium text-rose-300';
+        label.textContent = `${targets.length - state.failedDeployNodes.length}/${targets.length} succeeded`;
+        document.getElementById('retry-banner-text').textContent = `${state.failedDeployNodes.length} node(s) failed: ${state.failedDeployNodes.join(', ')}`;
+        document.getElementById('retry-banner').classList.remove('hidden');
+        showToast(`Deployment completed with ${state.failedDeployNodes.length} failure(s)`, 'warning');
+      }
+
+      renderAll();
+    }
+
+    function retryFailedNodes() {
+      if (state.failedDeployNodes.length === 0) return;
+      const toRetry = [...state.failedDeployNodes];
+      startDeploymentPush(toRetry);
+    }
+
+    function rollbackFailedNodes() {
+      if (state.failedDeployNodes.length === 0) return;
+      appendConsole(`[ROLLBACK] Reverting ${state.failedDeployNodes.join(', ')} to previous stable snapshot.`, 'text-amber-400');
+      addLog('warning', 'Deployment Orchestrator', `Rolled back failed node(s): ${state.failedDeployNodes.join(', ')}.`);
+      showToast(`Rolled back ${state.failedDeployNodes.length} node(s)`, 'info');
+      state.failedDeployNodes = [];
+      document.getElementById('retry-banner').classList.add('hidden');
+      document.getElementById('deploy-status-pill').textContent = 'Rolled Back';
+    }
+
+    // ---------------------------------------------------------
+    // 8. RENDERING FUNCTIONS
+    // ---------------------------------------------------------
+    function renderAll() {
+      renderKPIs();
+      renderOverviewAgents();
+      renderOverviewNodeStats();
+      renderOverviewNodesGrid();
+      renderOverviewLogs();
+      renderAgentsCards();
+      renderNodesTable();
+      renderNodeDetailPanel();
+      renderDeployTargets();
+      renderLogs();
+      lucide.createIcons();
+    }
+
+    function getDriftCount() {
+      return state.nodes.filter(n => n.drift).length;
+    }
+
+    function renderKPIs() {
+      const rate = ((state.deployStats.successes / state.deployStats.total) * 100).toFixed(1);
+      document.getElementById('kpi-deploy-rate').textContent = `${rate}%`;
+      document.getElementById('kpi-deploy-bar').style.width = `${Math.min(100, rate)}%`;
+      document.getElementById('sidebar-deploy-rate').textContent = `${rate}%`;
+
+      const activeAgents = state.agents.filter(a => a.status !== 'Paused').length;
+      const totalTasks = state.agents.reduce((sum, a) => sum + a.tasks, 0);
+      document.getElementById('kpi-active-agents').textContent = `${activeAgents} / ${state.agents.length}`;
+      document.getElementById('kpi-agent-tasks').textContent = `${totalTasks.toLocaleString()} tasks processed`;
+      document.getElementById('nav-agent-badge').textContent = activeAgents;
+
+      const driftCount = getDriftCount();
+      const driftEl = document.getElementById('kpi-drift-count');
+      const driftLabel = document.getElementById('kpi-drift-label');
+      const driftBadge = document.getElementById('nav-drift-badge');
+      driftEl.textContent = driftCount;
+      driftBadge.textContent = driftCount;
+      if (driftCount === 0) {
+        driftEl.className = 'text-2xl font-bold tracking-tight text-emerald-400';
+        driftLabel.textContent = 'All Compliant';
+        driftLabel.className = 'text-[11px] font-medium text-emerald-400/80';
+        driftBadge.className = 'ml-auto rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400';
+      } else {
+        driftEl.className = 'text-2xl font-bold tracking-tight text-amber-400';
+        driftLabel.textContent = 'Action Needed';
+        driftLabel.className = 'text-[11px] font-medium text-amber-300/80';
+        driftBadge.className = 'ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-400';
+      }
+    }
+
+    function statusBadgeClasses(status) {
+      if (status === 'Active') return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20';
+      if (status === 'Monitoring') return 'bg-cyan-500/15 text-cyan-400 border-cyan-500/20';
+      if (status === 'Alerting') return 'bg-amber-500/15 text-amber-400 border-amber-500/20';
+      return 'bg-slate-700/50 text-slate-400 border-slate-700';
+    }
+
+    function renderOverviewAgents() {
+      const container = document.getElementById('overview-agents-list');
+      container.innerHTML = state.agents.map(a => `
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-slate-950/60 px-3 py-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-cyan-400">
+              <i data-lucide="${a.icon}" class="h-4 w-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="truncate text-xs font-medium text-slate-100">${a.name}</div>
+              <div class="text-[10px] text-slate-500">${a.tasks} tasks • ${a.cpu}% CPU</div>
+            </div>
+          </div>
+          <span class="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClasses(a.status)}">${a.status}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderOverviewNodeStats() {
+      const n = state.nodes.find(x => x.id === state.selectedNodeId) || state.nodes[0];
+      const container = document.getElementById('overview-node-stats');
+      container.innerHTML = `
+        <div class="rounded-xl bg-slate-950/70 p-2.5 border border-slate-800/60">
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider">Temperature</div>
+          <div class="mt-1 text-sm font-bold ${n.temp > 70 ? 'text-amber-400' : 'text-white'}">${n.temp}°C</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/70 p-2.5 border border-slate-800/60">
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider">Disk I/O</div>
+          <div class="mt-1 text-sm font-bold text-white">${n.diskIO} MB/s</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/70 p-2.5 border border-slate-800/60">
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider">Failure Prob.</div>
+          <div class="mt-1 text-sm font-bold ${n.failProb > 15 ? 'text-rose-400' : 'text-emerald-400'}">${n.failProb}%</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/70 p-2.5 border border-slate-800/60">
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider">Config State</div>
+          <div class="mt-1 text-sm font-bold ${n.drift ? 'text-amber-400' : 'text-emerald-400'}">${n.drift ? 'Drift' : 'Compliant'}</div>
+        </div>
+      `;
+    }
+
+    function renderOverviewNodesGrid() {
+      const container = document.getElementById('overview-nodes-grid');
+      container.innerHTML = state.nodes.map(n => `
+        <button onclick="selectNode('${n.id}')" class="text-left rounded-xl border p-3 transition ${n.id === state.selectedNodeId ? 'border-cyan-500/60 bg-cyan-500/5' : 'border-slate-800 bg-slate-950/50 hover:border-slate-700'}">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-white">${n.id}</span>
+            <span class="rounded-full px-1.5 py-0.5 text-[10px] font-medium ${n.drift ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">${n.drift ? 'Drift' : 'OK'}</span>
+          </div>
+          <div class="text-[11px] text-slate-400 flex justify-between">
+            <span>CPU</span><span class="font-mono text-slate-200">${n.cpu}%</span>
+          </div>
+          <div class="mt-1 h-1 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full rounded-full ${n.cpu > 80 ? 'bg-rose-400' : 'bg-cyan-400'}" style="width:${n.cpu}%"></div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function renderOverviewLogs() {
+      const container = document.getElementById('overview-logs-list');
+      const recent = state.logs.slice(0, 6);
+      container.innerHTML = recent.map(l => {
+        const dot = l.level === 'success' ? 'bg-emerald-400' : l.level === 'warning' ? 'bg-amber-400' : l.level === 'error' ? 'bg-rose-400' : 'bg-cyan-400';
+        return `
+          <div class="flex gap-2.5 rounded-xl bg-slate-950/60 border border-slate-800/60 p-2.5">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}"></span>
+            <div class="min-w-0">
+              <div class="text-[11px] text-slate-200 leading-snug">${l.msg}</div>
+              <div class="mt-1 text-[10px] font-mono text-slate-500">${l.time} • ${l.source}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAgentsCards() {
+      const container = document.getElementById('agents-cards-grid');
+      container.innerHTML = state.agents.map(a => `
+        <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5 flex flex-col justify-between gap-4 hover:border-slate-700 transition">
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-cyan-400">
+                <i data-lucide="${a.icon}" class="h-5 w-5"></i>
+              </div>
+              <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusBadgeClasses(a.status)}">${a.status}</span>
+            </div>
+            <h4 class="mt-3 text-sm font-semibold text-white">${a.name}</h4>
+            <p class="mt-1 text-xs text-slate-400 leading-relaxed">${a.role}</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2 rounded-xl bg-slate-950/70 p-3 border border-slate-800/70 text-center">
+            <div>
+              <div class="text-[10px] text-slate-500">CPU</div>
+              <div class="text-xs font-mono font-semibold text-slate-200">${a.cpu}%</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-500">MEM</div>
+              <div class="text-xs font-mono font-semibold text-slate-200">${a.mem} MB</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-500">TASKS</div>
+              <div class="text-xs font-mono font-semibold text-cyan-300">${a.tasks}</div>
+            </div>
+          </div>
+          <button
+            onclick="toggleAgent('${a.id}')"
+            class="w-full rounded-xl px-3 py-2 text-xs font-semibold transition ${a.status === 'Paused' ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30' : 'bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700'}"
+          >
+            ${a.status === 'Paused' ? 'Restart Agent' : 'Pause Agent'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderNodesTable() {
+      const tbody = document.getElementById('nodes-table-body');
+      tbody.innerHTML = state.nodes.map(n => `
+        <tr onclick="selectNode('${n.id}')" class="cursor-pointer transition ${n.id === state.selectedNodeId ? 'bg-cyan-500/10' : 'hover:bg-slate-800/40'}">
+          <td class="py-3 pr-3 font-semibold text-white whitespace-nowrap">${n.id}</td>
+          <td class="py-3 pr-3 font-mono ${n.cpu > 80 ? 'text-rose-400' : 'text-slate-200'}">${n.cpu}%</td>
+          <td class="py-3 pr-3 font-mono text-slate-200">${n.mem}%</td>
+          <td class="py-3 pr-3 font-mono ${n.temp > 70 ? 'text-amber-400' : 'text-slate-200'}">${n.temp}°C</td>
+          <td class="py-3 pr-3 font-mono ${n.failProb > 15 ? 'text-rose-400' : 'text-emerald-400'}">${n.failProb}%</td>
+          <td class="py-3 whitespace-nowrap">
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${n.drift ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">${n.drift ? 'Drift Detected' : 'Compliant'}</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderNodeDetailPanel() {
+      const n = state.nodes.find(x => x.id === state.selectedNodeId) || state.nodes[0];
+      const panel = document.getElementById('node-detail-panel');
+      panel.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-white">${n.id}</h3>
+            <p class="text-xs text-slate-400">${n.role} • ${n.os}</p>
+          </div>
+          <span class="rounded-full px-2.5 py-1 text-[11px] font-semibold ${n.drift ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'}">${n.drift ? 'Drift' : 'Healthy'}</span>
+        </div>
+        <div class="space-y-3 pt-2">
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span class="text-slate-400">CPU Utilization</span><span class="font-mono text-white">${n.cpu}%</span></div>
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-cyan-400" style="width:${n.cpu}%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span class="text-slate-400">Memory Utilization</span><span class="font-mono text-white">${n.mem}%</span></div>
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-indigo-400" style="width:${n.mem}%"></div></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+              <div class="text-[10px] text-slate-500">Thermal Sensor</div>
+              <div class="text-lg font-bold ${n.temp > 70 ? 'text-amber-400' : 'text-white'}">${n.temp}°C</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+              <div class="text-[10px] text-slate-500">Disk I/O</div>
+              <div class="text-lg font-bold text-white">${n.diskIO} <span class="text-[10px] font-normal text-slate-400">MB/s</span></div>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Predicted Failure Prob.</span>
+            <span class="text-sm font-mono font-bold ${n.failProb > 15 ? 'text-rose-400' : 'text-emerald-400'}">${n.failProb}%</span>
+          </div>
+        </div>
+        ${n.drift ? `<button onclick="switchView('deploy'); selectDeployTargets('drift');" class="w-full rounded-xl bg-amber-500/15 border border-amber-500/30 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 transition">Remediate Drift on ${n.id}</button>` : ''}
+      `;
+    }
+
+    function renderDeployTargets() {
+      const container = document.getElementById('deploy-targets-list');
+      // Preserve checked state
+      const prevChecked = new Set(Array.from(document.querySelectorAll('.deploy-target-cb:checked')).map(c => c.value));
+      const isInitial = prevChecked.size === 0 && container.children.length === 0;
+
+      container.innerHTML = state.nodes.map(n => {
+        const checked = isInitial ? n.drift : prevChecked.has(n.id);
+        return `
+          <label class="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 cursor-pointer hover:border-slate-700 transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" value="${n.id}" class="deploy-target-cb rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500/30" ${checked ? 'checked' : ''} />
+              <span class="text-xs font-medium text-slate-200 truncate">${n.id}</span>
+            </div>
+            ${n.drift ? '<span class="text-[10px] font-semibold text-amber-400">Drift</span>' : '<span class="text-[10px] text-emerald-400/80">OK</span>'}
+          </label>
+        `;
+      }).join('');
+    }
+
+    function addLog(level, source, msg) {
+      const now = new Date();
+      const time = now.toTimeString().slice(0, 8);
+      state.logs.unshift({ time, level, source, msg });
+      if (state.logs.length > 60) state.logs.pop();
+      if (state.currentView === 'overview') renderOverviewLogs();
+      if (state.currentView === 'logs') renderLogs();
+    }
+
+    function renderLogs() {
+      const filter = document.getElementById('log-filter-level').value;
+      const body = document.getElementById('full-logs-body');
+      const items = filter === 'all' ? state.logs : state.logs.filter(l => l.level === filter);
+      if (items.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-500 font-sans">No logs matching selected filter.</td></tr>`;
+        return;
+      }
+      body.innerHTML = items.map(l => {
+        const badge = l.level === 'success' ? 'text-emerald-400 bg-emerald-500/10'
+          : l.level === 'warning' ? 'text-amber-400 bg-amber-500/10'
+          : l.level === 'error' ? 'text-rose-400 bg-rose-500/10'
+          : 'text-cyan-400 bg-cyan-500/10';
+        return `
+          <tr class="hover:bg-slate-800/30">
+            <td class="py-2.5 pr-4 text-slate-400 whitespace-nowrap">${l.time}</td>
+            <td class="py-2.5 pr-4 whitespace-nowrap"><span class="rounded px-1.5 py-0.5 uppercase text-[10px] font-semibold ${badge}">${l.level}</span></td>
+            <td class="py-2.5 pr-4 text-slate-300 whitespace-nowrap">${l.source}</td>
+            <td class="py-2.5 text-slate-200">${l.msg}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function clearLogs() {
+      state.logs = [];
+      renderLogs();
+      renderOverviewLogs();
+      showToast('Activity logs cleared', 'info');
+    }
+
+    // ---------------------------------------------------------
+    // 9. UTILITIES & TOASTS
+    // ---------------------------------------------------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'border-emerald-500/40 bg-slate-900/95 text-emerald-300'
+        : type === 'warning'
+        ? 'border-amber-500/40 bg-slate-900/95 text-amber-300'
+        : 'border-cyan-500/40 bg-slate-900/95 text-cyan-300';
+      toast.className = `pointer-events-auto flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-xl backdrop-blur-lg transition-all duration-300 ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function delay(ms) {
+      return new Promise(res => setTimeout(res, ms));
+    }
+
+    // Initialize icons on load
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

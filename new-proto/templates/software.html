@@ -1,0 +1,48 @@
+<div id="software" hidden>
+<section class="panel">
+<div class="row"><h2>Applications</h2>
+<div class="row"><a href="/SmartLab-Agent.exe" class="text-cyan-300">Download Windows agent</a>
+<button class="secondary" id="inventory-refresh">Check devices</button></div></div>
+<div class="row tools">
+<select id="pair-host" aria-label="Server connection"></select>
+<input type="url" id="pair-custom-url" placeholder="Optional https:// public/tunnel URL" aria-label="Custom server URL">
+<button class="secondary" id="pair-code">Create pairing code</button>
+</div>
+<p id="pair-status" role="status">Choose the connection shared with the new computer, or paste a public http(s):// tunnel URL.</p>
+<div id="pair-details" hidden>
+<input id="pair-value" size="36" readonly aria-label="Single-use code">
+<button class="secondary" id="pair-copy">Copy code</button>
+<p><a id="agent-link" class="text-cyan-300"></a></p>
+</div>
+<p id="app-summary"></p>
+<h3>Choose applications</h3>
+<div id="catalog"></div>
+<div class="row tools"><h3>Target computers</h3><button class="secondary" id="all-targets">Select all</button></div>
+<div id="app-targets"></div>
+<div class="row tools">
+<label>Install at <input type="datetime-local" id="install-time"></label>
+<button class="primary" id="schedule" disabled>Install missing apps</button>
+</div>
+<p>Leave the time blank for the next available heartbeat. Scheduled times use this browser’s local time. Offline devices wait until they reconnect.</p>
+<p role="status" id="schedule-result"></p>
+<h3>Installation queue</h3><div id="install-jobs"></div>
+</section>
+<section class="panel">
+<h2>Antivirus &amp; app review</h2>
+<div id="app-health"></div>
+<h3>Flag application names containing</h3>
+<label for="rule-list">One whole word or phrase per line, across all devices</label>
+<textarea rows="4" id="rule-list"></textarea>
+<button class="secondary" id="save-policy">Save review rules</button>
+<p>Matches and new applications appear for review. Rules do not block or remove software.</p>
+</section>
+<section class="panel">
+<div class="row"><h2>Installed software</h2><select aria-label="Device inventory" id="inventory-device"></select></div>
+<div class="row tools">
+<input type="search" placeholder="Search application names" aria-label="Search applications" id="inventory-search">
+<select aria-label="Inventory filter" id="inventory-filter"><option value="all">All applications</option><option value="flagged">Flagged</option><option value="additions">New since review</option></select>
+<button class="secondary" id="reviewed">Mark new apps reviewed</button></div>
+<p id="inventory-count"></p>
+<div id="inventory-list"></div>
+</section>
+</div>

@@ -1,0 +1,6 @@
+.env
+instance/
+uploads/
+__pycache__/
+smartlab-profile.json
+smartlab-profile.tmp

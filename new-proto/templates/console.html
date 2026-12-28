@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="min-h-screen lg:flex">
+<aside class="bg-slate-900/75 border-r border-slate-800 lg:w-64 lg:sticky lg:top-0 lg:h-screen shrink-0">
+      <div class="flex h-16 items-center justify-between px-5 border-b border-slate-800/80">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 shadow-md shadow-cyan-500/20">
+            <i data-lucide="cpu" class="h-5 w-5 text-white"></i>
+          </div>
+          <div class="leading-tight">
+            <div class="text-sm font-bold text-white tracking-tight">SmartLab <span class="text-cyan-400">AI</span></div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Command Center</div>
+          </div>
+        </div>
+
+</div>
+<nav class="flex flex-wrap gap-1 p-3 lg:flex-col">
+{% for anchor, icon, label in [('overview','layout-dashboard','Overview'),('devices','server','Devices'),('events','activity','AI events'),('files','folder','Shared files')] %}
+<a class="flex items-center gap-3 p-3 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-cyan-300" href="#{{ anchor }}"><i data-lucide="{{ icon }}" class="w-4 h-4"></i>{{ label }}</a>
+{% endfor %}
+{% if current_user.role == 'admin' %}
+{% for anchor, label in [('network','Network devices'),('agents','AI agents'),('push','Configuration'),('users','Users'),('activity','Activity log'),('docs','API docs')] %}
+<a class="flex items-center gap-3 p-3 rounded-xl text-slate-300 hover:bg-slate-800" href="{{ '/docs' if anchor=='docs' else '#'+anchor }}">{{ label }}</a>
+{% endfor %}
+{% endif %}
+</nav>
+</aside>
+<main class="flex-1 min-w-0 max-w-7xl mx-auto px-4 sm:px-8 py-6">
+<header class="flex items-center justify-between gap-3 mb-6">
+<div><p class="text-xs uppercase tracking-widest text-cyan-300">{{ 'Lab administrator' if current_user.role=='admin' else 'Lab engineer' }}</p>
+<h1 class="text-2xl font-bold mt-1">Lab overview</h1></div>
+<form action="/logout" method="post">{{ token() }}<button class="secondary">Sign out</button></form>
+</header>
+{{ messages() }}
+{% if current_user.role == 'admin' %}{% include 'operations.html' %}{% endif %}
+<p role="alert" id="stale" hidden>Connection lost. Showing the last report.</p>
+<div id="live">{% include "live.html" %}</div>
+<section id="files" class="panel">
+<h2>Shared files</h2>
+{% if current_user.role == 'admin' %}
+<form action="/admin/upload" method="post" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3 mb-4">
+{{ token() }}
+<input type="file" name="file" required aria-label="Choose file" class="max-w-full">
+<select name="target_device" aria-label="Share with" class="bg-slate-950 rounded-lg p-2 max-w-full">
+<option value="">All devices</option>
+{% for d in devices %}<option value="{{ d.device_id }}">{{ d.display_name }} ({{ d.device_id }})</option>{% endfor %}
+</select>
+<button class="primary">Share file</button></form>
+{% endif %}
+{% for f in files %}
+<div class="flex items-center justify-between gap-3 border-t border-slate-800 py-3">
+<div class="min-w-0 break-all"><a class="text-cyan-300" href="/download/{{ f.id }}">{{ f.filename }}</a>
+<p>{{ f.target_device or 'All devices' }}</p></div>
+{% if current_user.role == 'admin' %}
+<form action="/admin/file/{{ f.id }}/delete" method="post">{{ token() }}<button class="secondary">Delete</button></form>
+{% endif %}
+</div>
+{% else %}<p>No files shared yet.</p>{% endfor %}
+</section>
+{% if current_user.role == 'admin' %}
+<section id="users" class="panel">
+<h2>Users</h2>
+<form action="/admin/users" method="post" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5 items-end">
+{{ token() }}
+<label class="block text-xs text-slate-300">Username
+<input type="text" name="username" required maxlength="80" autocomplete="off" placeholder="e.g. lab-pc-01" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+</label>
+<label class="block text-xs text-slate-300">Password
+<input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="Min 6 characters" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+</label>
+<label class="block text-xs text-slate-300">Role
+<select name="role" id="user-role" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+<option value="local">Lab engineer</option>
+<option value="admin">Administrator</option>
+</select>
+</label>
+<label class="block text-xs text-slate-300" id="user-device-wrap">Device ID
+<input type="text" name="device_id" id="user-device-id" list="known-devices" maxlength="100" required placeholder="e.g. LAB-HOST" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+<datalist id="known-devices">
+{% for d in devices %}<option value="{{ d.device_id }}">{{ d.display_name }}</option>{% endfor %}
+</datalist>
+</label>
+<button class="primary">Add user</button>
+</form>
+{% for u in users %}
+<div class="border-t border-slate-800 py-3">
+<div class="flex items-center justify-between gap-3">
+<div class="min-w-0 break-all">
+<strong class="text-white">{{ u.username }}</strong>
+<span class="text-xs text-cyan-300 ml-2 uppercase">{{ 'Admin' if u.role == 'admin' else 'Engineer' }}</span>
+<p class="text-xs text-slate-400">{{ 'All devices' if u.role == 'admin' else 'Device: ' ~ (u.device_id or 'Unassigned') }}</p>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+{% if u.id != current_user.id %}
+<form action="/admin/users/{{ u.id }}/delete" method="post">{{ token() }}<button class="secondary">Delete</button></form>
+{% else %}
+<span class="text-xs text-slate-500">Current</span>
+{% endif %}
+</div>
+</div>
+<details class="mt-2">
+<summary class="text-xs text-cyan-300 cursor-pointer select-none">Edit / reset password</summary>
+<form action="/admin/users/{{ u.id }}/update" method="post" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-2 items-end">
+{{ token() }}
+<label class="block text-xs text-slate-300">Role
+<select name="role" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+<option value="local" {{ 'selected' if u.role == 'local' else '' }}>Lab engineer</option>
+<option value="admin" {{ 'selected' if u.role == 'admin' else '' }}>Administrator</option>
+</select>
+</label>
+<label class="block text-xs text-slate-300">Device ID
+<input type="text" name="device_id" list="known-devices" maxlength="100" value="{{ u.device_id or '' }}" placeholder="Required for engineer" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+</label>
+<label class="block text-xs text-slate-300">New password
+<input type="password" name="password" minlength="6" autocomplete="new-password" placeholder="Leave blank to keep" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-white">
+</label>
+<button class="secondary">Save</button>
+</form>
+</details>
+</div>
+{% else %}<p>No users found.</p>{% endfor %}
+</section>
+<script>
+const roleSelect = document.getElementById('user-role');
+const deviceWrap = document.getElementById('user-device-wrap');
+const deviceInput = document.getElementById('user-device-id');
+function syncRoleField() {
+  const isLocal = roleSelect.value === 'local';
+  deviceWrap.hidden = !isLocal;
+  deviceInput.required = isLocal;
+  if (!isLocal) deviceInput.value = '';
+}
+roleSelect.addEventListener('change', syncRoleField);
+syncRoleField();
+</script>
+{% endif %}
+</main></div>
+<script>
+async function refresh() {
+  try {
+    const response = await fetch(location.pathname + '?live=1', {cache:'no-store'});
+    if (response.redirected) return location.reload();
+    if (!response.ok) throw Error();
+    const content = await response.text();
+    const live = document.getElementById('live');
+    live.innerHTML = content;
+    const targets = document.querySelector('select[name=target_device]');
+    if (targets) {
+      for (const card of live.querySelectorAll('[data-device]')) {
+        const id = card.dataset.device;
+        if (![...targets.options].some(option => option.value === id)) targets.add(new Option(id,id));
+      }
+    }
+    document.getElementById('stale').hidden = true;
+  } catch {
+    document.getElementById('stale').hidden = false;
+  }
+  setTimeout(refresh, 5000);
+}
+setTimeout(refresh, 5000);
+</script>
+{% endblock %}

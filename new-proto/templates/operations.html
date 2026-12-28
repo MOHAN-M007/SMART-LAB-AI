@@ -1,0 +1,44 @@
+<div id="operations">
+<div class="modes" aria-label="Workspace">
+<button data-mode="live" aria-pressed="true">Live</button>
+<button data-mode="software">Applications</button>
+<button data-mode="demo">Demo</button>
+<button data-mode="evaluation">Evaluation</button>
+</div>
+<p id="feedback" role="status"></p>
+<section class="panel" id="fleet">
+<div class="row"><h2 id="fleet-title">Live fleet</h2><span id="count"></span></div>
+<div class="table-scroll"><table><thead><tr><th>Target</th><th>State</th><th>CPU</th><th>RAM</th><th>Disk</th><th>Risk</th><th>Configuration</th></tr></thead><tbody id="node-list"></tbody></table></div>
+<div class="row tools" id="push">
+<button id="select" class="secondary">Select all</button>
+<select id="package" aria-label="Monitoring profile">
+<option value="baseline-lab-config-v2.4">Baseline v2.4</option>
+<option value="low-overhead">Low overhead</option></select>
+<label id="fault" hidden><input type="checkbox"> Fail health check</label>
+<button class="secondary" id="reset-demo" hidden>Reset sample nodes</button>
+<button class="primary" id="deploy">Apply profile</button>
+</div>
+<p id="scope"></p>
+<div id="results" role="status"></div>
+</section>
+<section id="network" class="panel">
+<div class="row"><h2>Network devices</h2><small id="network-time"></small></div>
+<p>Grouped by this computer's connection. Recently seen devices may have disconnected.</p>
+<div id="network-links"></div>
+<p id="network-message" role="status"></p>
+</section>
+<section id="agents" class="panel">
+<div class="row"><h2>AI agents</h2><button class="secondary" id="repair"></button></div>
+<div id="agent-list"></div>
+<h2 class="tools">Deployment history</h2><div id="jobs"></div>
+</section>
+{% include "software.html" %}
+<section id="evaluation" class="panel" hidden>
+<h2>Evaluation</h2><p>Seed 2026 · 100 simulated deployments with injected timeouts and 1,000 synthetic telemetry samples. The detector scores anomaly labels. Real failure accuracy requires recorded incident outcomes.</p>
+<button class="primary tools" id="run">Run evaluation</button>
+<div id="scores"></div>
+</section>
+<section class="panel" id="activity"><h2>Activity log</h2><div id="logs"></div></section>
+</div>
+<script defer src="/static/operations.js"></script>
+<script defer src="/static/software.js"></script>

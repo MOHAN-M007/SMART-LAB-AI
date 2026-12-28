@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SmartLab AI — Operations Console</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="shell">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◆</span>
+      <div class="brand-text">
+        <span class="brand-name">SmartLab AI</span>
+        <span class="brand-sub">Multi-Agent Lab Operations Console</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="pulse-indicator" id="pulse">
+        <span class="pulse-dot"></span>
+        <span id="pulse-label">connecting…</span>
+      </div>
+      <div class="cycle-counter">cycle <span id="cycle-count">0</span></div>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- LEFT: fleet + telemetry -->
+    <section class="col col-fleet">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Lab Fleet</h2>
+          <span class="panel-note" id="fleet-count">7 machines</span>
+        </div>
+        <div class="fleet-list" id="fleet-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Network devices</h2></div>
+        <p class="panel-note">IPv4 neighbors recently seen by this PC, including virtual adapters.</p>
+        <ul id="network-devices"></ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Telemetry — <span id="chart-machine-label">LAB-PC-00 (host)</span></h2>
+        </div>
+        <svg id="telemetry-chart" viewBox="0 0 560 200" preserveAspectRatio="none"></svg>
+        <div class="chart-legend">
+          <span class="legend-item"><i class="dot cpu"></i>CPU</span>
+          <span class="legend-item"><i class="dot mem"></i>Memory</span>
+          <span class="legend-item"><i class="dot disk"></i>Disk</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Simulate Load Spike</h2></div>
+        <p class="panel-desc">Trigger a real, sustained load spike on a simulated machine to watch every agent react live.</p>
+        <div class="spike-controls">
+          <select id="spike-machine"></select>
+          <button id="spike-btn" class="btn btn-accent">Inject Spike</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER: agents -->
+    <section class="col col-agents">
+
+      <div class="agent-card" data-agent="monitoring">
+        <div class="agent-head">
+          <span class="agent-icon">◎</span>
+          <div>
+            <h3>Monitoring Agent</h3>
+            <span class="agent-sub">Real host + simulated fleet telemetry</span>
+          </div>
+          <span class="agent-metric" id="m-samples">0</span>
+        </div>
+        <p class="agent-caption">samples collected this session</p>
+      </div>
+
+      <div class="agent-card" data-agent="security">
+        <div class="agent-head">
+          <span class="agent-icon">◈</span>
+          <div>
+            <h3>Security Agent</h3>
+            <span class="agent-sub">Rolling z-score anomaly detection</span>
+          </div>
+          <span class="agent-metric" id="s-events">0</span>
+        </div>
+        <p class="agent-caption">events flagged this session</p>
+        <div class="mini-list" id="security-mini-list"></div>
+      </div>
+
+      <div class="agent-card" data-agent="predictive">
+        <div class="agent-head">
+          <span class="agent-icon">◆</span>
+          <div>
+            <h3>Predictive Maintenance</h3>
+            <span class="agent-sub">Isolation Forest — trained model</span>
+          </div>
+          <span class="agent-metric" id="p-atrisk">0</span>
+        </div>
+        <p class="agent-caption">machines at risk right now</p>
+        <div class="mini-list" id="predictive-mini-list"></div>
+      </div>
+
+      <div class="agent-card" data-agent="software">
+        <div class="agent-head">
+          <span class="agent-icon">◇</span>
+          <div>
+            <h3>Software Management</h3>
+            <span class="agent-sub">Deployment queue &amp; rollout state</span>
+          </div>
+          <span class="agent-metric" id="sw-rate">—</span>
+        </div>
+        <p class="agent-caption">success rate this session</p>
+        <div class="deploy-controls">
+          <input id="deploy-package" type="text" placeholder="package name, e.g. security-patch-2026.09" />
+          <button id="deploy-btn" class="btn btn-ghost">Deploy to fleet</button>
+        </div>
+        <div class="mini-list" id="deploy-mini-list"></div>
+      </div>
+
+      <div class="agent-card" data-agent="recovery">
+        <div class="agent-head">
+          <span class="agent-icon">◐</span>
+          <div>
+            <h3>Recovery Agent</h3>
+            <span class="agent-sub">Autonomous remediation on Alert</span>
+          </div>
+          <span class="agent-metric" id="r-rate">—</span>
+        </div>
+        <p class="agent-caption">recovery success rate this session</p>
+        <div class="mini-list" id="recovery-mini-list"></div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT: decision states + event log -->
+    <section class="col col-decisions">
+      <div class="panel">
+        <div class="panel-head"><h2>Decision States</h2></div>
+        <div class="decision-tiers">
+          <div class="tier-row">
+            <span class="tier-label tier-monitoring">Monitoring</span>
+            <span class="tier-count" id="tier-monitoring-count">0</span>
+          </div>
+          <div class="tier-row">
+            <span class="tier-label tier-warning">Warning</span>
+            <span class="tier-count" id="tier-warning-count">0</span>
+          </div>
+          <div class="tier-row">
+            <span class="tier-label tier-alert">Alert</span>
+            <span class="tier-count" id="tier-alert-count">0</span>
+          </div>
+        </div>
+        <div class="decision-list" id="decision-list"></div>
+      </div>
+
+      <div class="panel panel-grow">
+        <div class="panel-head"><h2>Event Log</h2></div>
+        <div class="event-log" id="event-log"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

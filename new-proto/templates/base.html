@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartLab AI — Multi-Agent Lab Management & Predictive Maintenance</title>
+<link rel="stylesheet" href="/static/dashboard.css">
+<script src="/static/lucide.min.js"></script>
+<link rel="stylesheet" href="/static/operations.css">
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200 overflow-x-hidden">
+
+{% macro token() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% macro messages() %}
+{% for message in get_flashed_messages() %}
+<p role="status" class="mb-4 text-sm text-amber-300">{{ message }}</p>
+{% endfor %}
+{% endmacro %}
+{% block body %}{% endblock %}
+<script>lucide.createIcons()</script>
+</body></html>

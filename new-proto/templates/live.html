@@ -1,0 +1,47 @@
+{% set online = devices|selectattr('online')|list %}
+<section id="overview" class="grid grid-cols-3 gap-2 sm:gap-4">
+{% for label, value in [('Registered',devices|length),('Online', online|length),('Offline',devices|length-online|length)] %}
+<div class="panel"><p>{{ label }}</p><strong class="text-3xl">{{ value }}</strong></div>
+{% endfor %}
+</section>
+<section id="devices">
+{% for d in devices %}
+{% set history = histories[d.device_id] %}
+<article class="panel" data-device="{{ d.device_id }}">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<h2>{{ d.display_name }} <span class="text-sm text-slate-400">{{ d.device_id }}</span></h2>
+<span class="{{ 'text-emerald-300' if d.online else 'text-amber-300' }}">{{ 'Online' if d.online else 'Offline' }}</span>
+</div>
+<p>{{ d.os_name }}{% if d.os_user %} &middot; User {{ d.os_user }}{% endif %}{% if d.mac_address %} &middot; MAC {{ d.mac_address }}{% endif %} &middot; Last report {{ d.last_seen or 'pending' }} UTC</p>
+<div class="grid sm:grid-cols-3 gap-5 my-5">
+{% for label,value in [('CPU',d.cpu_percent),('RAM',d.ram_percent),('Disk',d.disk_percent)] %}
+<div>{{ label }} <b class="float-right font-mono">{{ value|round(1) }}%</b>
+<div class="h-2 mt-2 bg-slate-800 rounded-full"><div class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500" style="width:{{ value }}%"></div></div></div>
+{% endfor %}
+</div>
+{% if history %}
+<div class="flex justify-between gap-2 flex-wrap"><span>Recent telemetry</span><span class="text-cyan-300">CPU <span class="text-indigo-300">RAM</span></span></div>
+<svg viewBox="0 0 290 110" preserveAspectRatio="none" class="w-full h-32 bg-slate-950/60 rounded-xl my-3" aria-label="Last 30 readings">
+{% for field,color in [('cpu','#22d3ee'),('ram','#a5b4fc')] %}
+<polyline stroke="{{ color }}" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" points="{% for r in history %}{{ 290-loop.index0*10 }},{{ 105-r[field] }} {% endfor %}"/>
+{% endfor %}
+</svg>
+{% set latest = history[0] %}
+<strong class="{{ 'text-cyan-300' if latest.level=='monitoring' else 'text-amber-300' }}">{{ latest.level|title }}</strong>
+{% if latest.risk is not none %} &middot; Model risk score {{ (latest.risk*100)|round|int }}/100{% else %} &middot; Scoring paused{% endif %}
+<p>{{ latest.detail }}</p>
+{% if latest.recovery %}<p>Suggested recovery &middot; {{ latest.recovery }}</p>{% endif %}
+{% endif %}
+{% if d.online %}{% for tip in tips(d) %}<p>{{ tip }}</p>{% endfor %}{% endif %}
+</article>
+{% else %}<div class="panel">Waiting for the first device report.</div>{% endfor %}
+</section>
+<section class="panel" id="events"><h2>AI events</h2>
+<p>Rolling anomaly detection and Isolation Forest trained on synthetic samples. Scores indicate unusual activity.</p>
+{% for mid, history in histories.items() %}
+{% for r in (history|rejectattr('level','equalto','monitoring')|list)[:5] %}
+<div class="border-t border-slate-800 py-2 mt-2"><span class="text-amber-300">{{ r.level|title }}</span> &middot; {{ mid }} &middot; {{ r.recorded.strftime('%H:%M:%S') }} UTC
+<p>{{ r.detail }}</p>{% if r.recovery %}Suggested recovery &middot; {{ r.recovery }}{% endif %}</div>
+{% else %}<p>{{ mid }} &middot; No recent warnings</p>{% endfor %}
+{% endfor %}
+</section>

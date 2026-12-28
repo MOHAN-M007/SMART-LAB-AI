@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% block body %}
+  <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-4 overflow-y-auto">
+    <!-- Decorative radial glow -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden">
+      <div class="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
+      <div class="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-indigo-500/15 blur-3xl"></div>
+    </div>
+
+    <div class="relative w-full max-w-md rounded-2xl border border-slate-800/90 bg-slate-900/90 p-6 sm:p-8 shadow-2xl shadow-black/60 backdrop-blur-xl">
+      <!-- Brand Header -->
+      <div class="flex items-center gap-3 mb-6">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 shadow-lg shadow-cyan-500/25">
+          <i data-lucide="cpu" class="h-6 w-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white">SmartLab <span class="text-cyan-400">AI</span></h1>
+          <p class="text-xs text-slate-400">Autonomous Lab Management & Predictive Maintenance</p>
+        </div>
+      </div>
+{{ messages() }}
+<form method="post" id="login-form" class="space-y-4">
+{{ token() }}
+        <div>
+          <label for="login-email" class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
+          <input
+            id="login-email"
+            type="text" name="username" autocomplete="username"
+            required
+            class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+          />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+          <input
+            id="login-password"
+            type="password" name="password" autocomplete="current-password"
+            required
+            class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+            placeholder="Enter password"
+          />
+        </div>
+        <button
+          type="submit"
+          class="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-400 hover:to-indigo-500 active:scale-[0.99] transition"
+        >
+          <i data-lucide="shield-check" class="h-4 w-4"></i>
+          Sign In to Console
+        </button>
+      </form>
+</div></div>{% endblock %}
