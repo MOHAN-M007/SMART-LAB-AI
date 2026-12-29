@@ -23,4 +23,5 @@ new-proto/SmartLab-Agent.exe
 *.zip
 new-proto/WhatsApp Video*.mp4
 *.log
+graphify-out/
 
